@@ -3,6 +3,8 @@
 对应Java SDK中的 cn.wildfirechat.sdk.RobotService
 """
 import hashlib
+import mimetypes
+import os
 import random
 import time
 from typing import List
@@ -10,7 +12,8 @@ from .api_path import APIPath
 from .http_utils import RobotHttpUtils
 from .models import (
     IMResult, OutputRobot, RobotCallbackPojo, PojoGroupInfo, PojoGroupMember,
-    OutputCreateGroupResult, OutputGroupMemberList,
+    OutputCreateGroupResult, OutputGroupMemberList, OutputMessageData, OutputMessageDataList,
+    OutputUserInfoList, OutputPresignedUploadUrl,
     PojoGroupInfoList, OutputGroupIds, OutputApplicationUserInfo, SendMessageResult
 )
 
@@ -31,6 +34,10 @@ class RobotService:
         self.robot_id = robot_id.strip()
         self.robot_secret = robot_secret.strip()
     
+    def get_robot_id(self) -> str:
+        """获取当前机器人ID"""
+        return self.robot_id
+
     def _generate_auth_headers(self) -> dict:
         """生成认证头"""
         # Java SDK: (int)(Math.random() * 100000 + 3)
@@ -140,6 +147,43 @@ class RobotService:
         data = {"messageUid": message_uid, "payload": payload}
         return RobotHttpUtils.http_json_post(url, data, headers, OutputApplicationUserInfo)
     
+    def get_message(self, message_uid: int) -> IMResult:
+        """
+        获取单条消息，只能是机器人参与会话中的消息
+
+        :param message_uid: 消息UID
+        :return: 消息数据
+        """
+        url = f"{self.im_url}{APIPath.Robot_Get_Message}"
+        headers = self._generate_auth_headers()
+        data = {"messageUid": message_uid}
+        return RobotHttpUtils.http_json_post(url, data, headers, OutputMessageData)
+
+    def get_messages(self, user_id: str, conversation: dict, content_types: List[int] = None,
+                     before_uid: int = 0, count: int = 20, new_msg: bool = False) -> IMResult:
+        """
+        按用户和会话分页获取消息（仅专业版支持）
+
+        :param user_id: 当前机器人ID或者机器人owner的用户ID
+        :param conversation: 会话信息
+        :param content_types: 消息内容类型列表，None或空列表表示不过滤
+        :param before_uid: 分页游标消息UID；向前翻页且为0时从最新消息开始
+        :param count: 每页消息数量，最大1000
+        :param new_msg: 是否获取游标之后的消息，False表示获取游标之前的消息
+        :return: 消息列表
+        """
+        url = f"{self.im_url}{APIPath.Robot_Get_Messages}"
+        headers = self._generate_auth_headers()
+        data = {
+            "userId": user_id,
+            "conversation": conversation,
+            "contentTypes": content_types,
+            "beforeUid": before_uid,
+            "count": count,
+            "newMsg": new_msg
+        }
+        return RobotHttpUtils.http_json_post(url, data, headers, OutputMessageDataList)
+
     def get_user_info(self, user_id: str) -> IMResult:
         """
         获取用户信息
@@ -225,6 +269,19 @@ class RobotService:
         data = {"groupId": group_id}
         return RobotHttpUtils.http_json_post(url, data, headers, OutputGroupMemberList)
     
+    def get_group_member(self, group_id: str, member_id: str) -> IMResult:
+        """
+        获取指定群成员信息
+
+        :param group_id: 群组ID
+        :param member_id: 成员用户ID
+        :return: 群成员信息
+        """
+        url = f"{self.im_url}{APIPath.Robot_Group_Member_Get}"
+        headers = self._generate_auth_headers()
+        data = {"groupId": group_id, "memberId": member_id}
+        return RobotHttpUtils.http_json_post(url, data, headers, PojoGroupMember)
+
     def add_group_members(self, group_id: str, members: List[dict]) -> IMResult:
         """
         添加群组成员
@@ -412,6 +469,59 @@ class RobotService:
         data = {"name": name}
         return RobotHttpUtils.http_json_post(url, data, headers, OutputCreateGroupResult)
     
+    def get_user_info_by_email(self, email: str) -> IMResult:
+        """
+        根据邮箱获取用户信息列表
+
+        :param email: 邮箱地址
+        :return: 用户信息列表
+        """
+        url = f"{self.im_url}{APIPath.Robot_User_Get_Email_Info}"
+        headers = self._generate_auth_headers()
+        return RobotHttpUtils.http_json_post(url, email, headers, OutputUserInfoList)
+
+    def get_batch_users(self, user_ids: List[str]) -> IMResult:
+        """
+        批量获取用户信息
+
+        :param user_ids: 用户ID列表
+        :return: 用户信息列表
+        """
+        url = f"{self.im_url}{APIPath.Robot_User_Batch_Get_Infos}"
+        headers = self._generate_auth_headers()
+        data = {"list": user_ids}
+        return RobotHttpUtils.http_json_post(url, data, headers, OutputUserInfoList)
+
+    def get_owner_friend_list(self) -> IMResult:
+        """获取机器人owner的好友列表"""
+        url = f"{self.im_url}{APIPath.Robot_Friend_Get_List}"
+        headers = self._generate_auth_headers()
+        return RobotHttpUtils.http_json_post(url, None, headers)
+
+    def search_user_by_display_name(self, keyword: str) -> IMResult:
+        """
+        根据昵称搜索用户
+
+        :param keyword: 搜索关键词
+        :return: 匹配的用户列表
+        """
+        url = f"{self.im_url}{APIPath.Robot_Search_User}"
+        headers = self._generate_auth_headers()
+        data = {"searchType": 100, "keyword": keyword}
+        return RobotHttpUtils.http_json_post(url, data, headers)
+
+    def get_user_robots(self, user_id: str) -> IMResult:
+        """
+        获取指定用户拥有的机器人列表
+
+        :param user_id: 机器人owner的用户ID
+        :return: 机器人列表
+        """
+        url = f"{self.im_url}{APIPath.Robot_Get_User_Robots}"
+        headers = self._generate_auth_headers()
+        data = {"userId": user_id}
+        return RobotHttpUtils.http_json_post(url, data, headers)
+
     def get_application_signature(self) -> IMResult:
         """
         获取应用签名配置
@@ -435,6 +545,128 @@ class RobotService:
         data = {"authCode": auth_code}
         return RobotHttpUtils.http_json_post(url, data, headers, OutputApplicationUserInfo)
 
+    def update_conversation_user_setting(self, conversation: dict, setting_type: int, value: str) -> IMResult:
+        """
+        设置会话级别用户设置，支持单聊和群聊
+
+        :param conversation: 会话信息
+        :param setting_type: 设置类型
+        :param value: 设置值
+        :return: 设置结果
+        """
+        url = f"{self.im_url}{APIPath.Robot_Conversation_Set_User_Setting}"
+        headers = self._generate_auth_headers()
+        data = {"conversation": conversation, "type": setting_type, "value": value}
+        return RobotHttpUtils.http_json_post(url, data, headers, type(None))
+
+    def send_conference_request(self, robot_id: str, client_id: str, request: str, session_id: int,
+                                room_id: str, data: str, advance: bool = False) -> IMResult:
+        """
+        发送会议相关请求
+
+        :param robot_id: 机器人ID
+        :param client_id: 客户端ID
+        :param request: 请求类型
+        :param session_id: 会话ID
+        :param room_id: 会议室ID
+        :param data: 请求数据
+        :param advance: 是否高级请求
+        :return: 请求结果
+        """
+        url = f"{self.im_url}{APIPath.Robot_Conference_Request}"
+        headers = self._generate_auth_headers()
+        input_data = {
+            "robotId": robot_id,
+            "clientId": client_id,
+            "request": request,
+            "sessionId": session_id,
+            "roomId": room_id,
+            "data": data,
+            "advance": advance
+        }
+        return RobotHttpUtils.http_json_post(url, input_data, headers, str)
+
+    def set_online(self, platform: int, is_online: bool) -> IMResult:
+        """
+        设置当前机器人在线状态，在线时需要周期性地报告在线，间隔不大于10分钟
+
+        :param platform: 平台
+        :param is_online: 是否在线
+        :return: 设置结果
+        """
+        url = f"{self.im_url}{APIPath.Robot_Set_Online}"
+        headers = self._generate_auth_headers()
+        data = {"first": platform, "second": 1 if is_online else 0}
+        return RobotHttpUtils.http_json_post(url, data, headers, type(None))
+
+    def get_presigned_upload_url(self, file_name: str, media_type: int, content_type: str) -> IMResult:
+        """
+        获取预签名上传地址
+
+        :param file_name: 文件名
+        :param media_type: 媒体类型
+        :param content_type: 文件Content-Type
+        :return: 预签名上传地址信息
+        """
+        url = f"{self.im_url}{APIPath.Robot_Get_Presigned_Upload_Url}"
+        headers = self._generate_auth_headers()
+        data = {"fileName": file_name, "mediaType": media_type, "contentType": content_type}
+        return RobotHttpUtils.http_json_post(url, data, headers, OutputPresignedUploadUrl)
+
+    def upload_file(self, file_path: str, media_type: int = 4, content_type: str = None) -> IMResult:
+        """
+        上传文件，成功时返回文件下载地址
+
+        :param file_path: 文件路径
+        :param media_type: 媒体类型，默认为普通文件
+        :param content_type: 文件Content-Type，为空时根据文件名自动识别
+        :return: 上传结果
+        """
+        if not file_path:
+            raise ValueError("文件路径不能为空")
+
+        file_name = os.path.basename(file_path)
+        with open(file_path, "rb") as file:
+            file_data = file.read()
+        if not file_data:
+            raise ValueError("文件内容不能为空")
+
+        content_type = content_type or mimetypes.guess_type(file_name)[0] or "application/octet-stream"
+        presigned_result = self.get_presigned_upload_url(file_name, media_type, content_type)
+        if not presigned_result.is_success():
+            return presigned_result
+
+        presigned_url = presigned_result.result
+        upload_url = presigned_url.uploadUrl or presigned_url.url
+        if not upload_url:
+            raise ValueError("预签名上传地址为空")
+
+        session = RobotHttpUtils.get_session()
+        if presigned_url.type == 1:
+            url_parts = upload_url.split("?", 2)
+            if len(url_parts) != 3:
+                raise ValueError("七牛云上传地址格式错误")
+            response = session.post(
+                url_parts[0],
+                data={"token": url_parts[1], "key": url_parts[2]},
+                files={"file": (file_name, file_data, content_type)},
+                timeout=RobotHttpUtils.DEFAULT_TIMEOUT
+            )
+        else:
+            response = session.put(
+                upload_url,
+                data=file_data,
+                headers={"Content-Type": content_type},
+                timeout=RobotHttpUtils.DEFAULT_TIMEOUT
+            )
+
+        if response.status_code not in (200, 201):
+            raise Exception(f"文件上传失败，HTTP状态码：{response.status_code}")
+        return IMResult(code=0, msg="success", result=presigned_url.downloadUrl)
+
+    def close(self):
+        """关闭服务，释放HTTP连接资源"""
+        RobotHttpUtils.close()
 
     # ==================== 朋友圈相关方法 ====================
 

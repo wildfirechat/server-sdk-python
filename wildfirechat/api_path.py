@@ -82,6 +82,7 @@ class APIPath:
     Msg_Delete = "/admin/message/delete"
     Msg_Update = "/admin/message/update"
     Msg_GetOne = "/admin/message/get_one"
+    Msg_GetMessages = "/admin/message/get_messages"
     Msg_Broadcast = "/admin/message/broadcast"
     Msg_Multicast = "/admin/message/multicast"
     Msg_RecallBroadCast = "/admin/message/recall_broadcast"
@@ -92,6 +93,7 @@ class APIPath:
     Msg_Delivery = "/admin/message/delivery"
     Conversation_Delete = "/admin/conversation/delete"
     Msg_Clear_By_User = "/admin/message/clear_by_user"
+    Msg_Import = "/admin/message/import"
     
     # Group
     Create_Group = "/admin/group/create"
@@ -162,11 +164,18 @@ class APIPath:
     
     # Robot API
     Robot_User_Info = "/robot/user_info"
+    Robot_User_Get_Email_Info = "/robot/user/get_info_by_email"
+    Robot_User_Batch_Get_Infos = "/robot/user/batch_get_infos"
+    Robot_Friend_Get_List = "/robot/friend/list"
+    Robot_Search_User = "/robot/user/search"
+    Robot_Get_User_Robots = "/robot/user/get_user_robots"
     Robot_Get_Profile = "/robot/profile"
     Robot_Message_Send = "/robot/message/send"
     Robot_Message_Reply = "/robot/message/reply"
     Robot_Message_Recall = "/robot/message/recall"
     Robot_Message_Update = "/robot/message/update"
+    Robot_Get_Message = "/robot/message/get_one"
+    Robot_Get_Messages = "/robot/message/get_messages"
     Robot_Set_Callback = "/robot/set_callback"
     Robot_Get_Callback = "/robot/get_callback"
     Robot_Delete_Callback = "/robot/delete_callback"
@@ -187,6 +196,8 @@ class APIPath:
     Robot_Group_Member_Quit = "/robot/group/member/quit"
     Robot_Group_Transfer = "/robot/group/transfer"
     Robot_Group_Set_Manager = "/robot/group/manager/set"
+    Robot_Conversation_Set_User_Setting = "/robot/conversation/user_setting"
+    Robot_Set_Online = "/robot/set_online"
     
     # Robot Moments
     Robot_Moments_Post_Feed = "/robot/moments/feed/post"

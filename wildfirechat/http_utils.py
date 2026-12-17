@@ -409,6 +409,13 @@ class RobotHttpUtils:
         except Exception as e:
             logger.error(f"Robot HTTP POST请求失败", exc_info=True)
             raise Exception(f"HTTP POST请求异常：{str(e)}")
+
+    @classmethod
+    def close(cls):
+        """关闭HTTP Session"""
+        if cls._session is not None:
+            cls._session.close()
+            cls._session = None
     
     @classmethod
     def _dict_to_class(cls, data: dict, clazz: Type[T]) -> T:

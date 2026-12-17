@@ -9,8 +9,8 @@ from .models import (
     IMResult, Conversation, MessagePayload, SendMessageData, SendMessageResult,
     RecallMessageData, DeleteMessageData, UpdateMessageContentData, BroadMessageData,
     BroadMessageResult, MulticastMessageData, MultiMessageResult, RecallMultiCastMessageData,
-    OutputMessageData, OutputTimestamp, InputClearUserMessages, InputUserConversation,
-    InputMessageUid, InputGetConvReadTime, InputUserId
+    OutputMessageData, OutputMessageDataList, OutputTimestamp, InputClearUserMessages, InputUserConversation,
+    InputMessageUid, InputGetMessages, InputGetConvReadTime, InputUserId, ImportMessage, ImportMessagesData
 )
 
 
@@ -142,6 +142,31 @@ class MessageAdmin:
         return AdminHttpUtils.http_json_post(path, input_message_uid, OutputMessageData)
     
     @staticmethod
+    def get_messages(user_id: str, conversation: Conversation, content_types: List[int] = None,
+                     before_uid: int = 0, count: int = 20, new_msg: bool = False) -> IMResult:
+        """
+        按用户和会话分页获取消息（仅专业版支持）
+
+        :param user_id: 用户ID
+        :param conversation: 会话信息
+        :param content_types: 消息内容类型列表，None或空列表表示不过滤
+        :param before_uid: 分页游标消息UID；向前翻页且为0时从最新消息开始
+        :param count: 每页消息数量，最大1000
+        :param new_msg: 是否获取游标之后的消息，False表示获取游标之前的消息
+        :return: 消息列表
+        """
+        path = APIPath.Msg_GetMessages
+        input_data = InputGetMessages(
+            userId=user_id,
+            conversation=conversation,
+            contentTypes=content_types,
+            beforeUid=before_uid,
+            count=count,
+            newMsg=new_msg
+        )
+        return AdminHttpUtils.http_json_post(path, input_data, OutputMessageDataList)
+
+    @staticmethod
     def recall_broadcast_message(operator: str, message_uid: int) -> IMResult:
         """
         撤回广播消息（仅专业版支持）
@@ -267,3 +292,17 @@ class MessageAdmin:
         path = APIPath.Msg_Delivery
         input_data = InputUserId(userId=user_id)
         return AdminHttpUtils.http_json_post(path, input_data, OutputTimestamp)
+
+    @staticmethod
+    def import_message(messages: List[ImportMessage]) -> IMResult:
+        """
+        导入历史消息
+
+        只用于服务正式使用前从其他IM服务导入历史消息。导入时只能部署一个节点，可以多线程导入。
+
+        :param messages: 消息列表
+        :return: 导入结果
+        """
+        path = APIPath.Msg_Import
+        message_data = ImportMessagesData(messages=messages)
+        return AdminHttpUtils.http_json_post(path, message_data, type(None))

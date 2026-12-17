@@ -353,6 +353,39 @@ class OutputMessageData:
 
 
 @dataclass
+class InputGetMessages:
+    """按用户和会话分页获取消息输入类"""
+    userId: str = ""
+    conversation: Optional[Conversation] = None
+    contentTypes: Optional[List[int]] = None
+    beforeUid: int = 0
+    count: int = 0
+    newMsg: bool = False
+
+
+@dataclass
+class OutputMessageDataList:
+    """消息列表输出类"""
+    messages: List[OutputMessageData] = field(default_factory=list)
+
+
+@dataclass
+class ImportMessage:
+    """导入的单条消息"""
+    sender: str = ""
+    conversation: Optional[Conversation] = None
+    payload: Optional[MessagePayload] = None
+    receivers: Optional[List[str]] = None
+    timestamp: int = 0
+
+
+@dataclass
+class ImportMessagesData:
+    """导入消息请求数据"""
+    messages: List[ImportMessage] = field(default_factory=list)
+
+
+@dataclass
 class OutputTimestamp:
     """时间戳输出类"""
     timestamp: int = 0
@@ -1015,11 +1048,13 @@ class InputGetPresignedUploadUrl:
 @dataclass
 class OutputPresignedUploadUrl:
     """获取预签名上传URL输出类"""
-    url: str = ""           # 上传URL
-    downloadUrl: str = ""   # 下载URL
-    path: str = ""          # 文件路径
-    expireTime: int = 0     # 过期时间
-    type: int = 0           # 存储类型：1=七牛云，其他=阿里云/Minio等
+    uploadUrl: str = ""       # 上传URL
+    backupUploadUrl: str = "" # 备用上传URL
+    downloadUrl: str = ""     # 下载URL
+    type: int = 0             # 存储类型：1=七牛云，其他=阿里云/Minio等
+    url: str = ""             # 兼容旧字段
+    path: str = ""            # 文件路径
+    expireTime: int = 0       # 过期时间
 
 
 @dataclass
